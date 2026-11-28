@@ -1,0 +1,2 @@
+CREATE DATABASE IF NOT EXISTS department_service;
+CREATE DATABASE IF NOT EXISTS employee_service;

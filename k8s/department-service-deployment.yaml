@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: department-service-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: department-service-app
+  template:
+    metadata:
+      labels:
+        app: department-service-app
+    spec:
+      initContainers:
+        - name: wait-for-config-server
+          image: busybox:1.36
+          command: ['sh', '-c', 'until nc -z config-server-svc 80; do echo waiting for config-server; sleep 3; done']
+        - name: wait-for-mysql
+          image: busybox:1.36
+          command: ['sh', '-c', 'until nc -z mysql 3306; do echo waiting for mysql; sleep 3; done']
+        - name: wait-for-employee-service
+          image: busybox:1.36
+          command: ['sh', '-c', 'until nc -z employee-service-svc 80; do echo waiting for employee-service; sleep 3; done']
+      containers:
+        - name: department-service-app
+          image: georgegrain/exercisethree:department-service-latest
+          ports:
+            - containerPort: 8081
+          env:
+            - name: CONFIG_SERVER_URL
+              valueFrom:
+                configMapKeyRef:
+                  key: config_url
+                  name: exercisethree-cm
+            - name: DB_HOST
+              valueFrom:
+                configMapKeyRef:
+                  key: mysql_host
+                  name: exercisethree-cm
+            - name: EMPLOYEE_SERVICE_URL
+              valueFrom:
+                configMapKeyRef:
+                  key: employee_service_url
+                  name: exercisethree-cm
+            - name: ZIPKIN_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  key: zipkin_endpoint
+                  name: exercisethree-cm
+            - name: DB_USERNAME
+              value: "root"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: password
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8081
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8081
+            initialDelaySeconds: 30
+            periodSeconds: 15
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: department-service-svc
+spec:
+  selector:
+    app: department-service-app
+  ports:
+    - port: 80
+      targetPort: 8081

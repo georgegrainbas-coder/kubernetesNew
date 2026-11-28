@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: employee-service
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8088}
+  jpa:
+    defer-datasource-initialization: true
+  sql:
+    init:
+      mode: always
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: always

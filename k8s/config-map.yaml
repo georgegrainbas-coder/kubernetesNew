@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: exercisethree-cm
+data:
+  config_url: "http://config-server-svc"
+  employee_service_url: "http://employee-service-svc"
+  department_service_url: "http://department-service-svc"
+  zipkin_endpoint: "http://zipkin-svc:9411/api/v2/spans"
+  mysql_host: "mysql-0.mysql"
